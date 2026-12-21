@@ -65,6 +65,11 @@ function Home() {
   const offset = hijriOffset(loc.country, settings)
   const hijri = hijriDate(now, offset, lang)
   const tonight = now >= days.today.maghrib ? hijriDate(new Date(now.getTime() + DAY), offset, lang) : hijri
+  // The prayer whose time it is now: earlier rows fade, this one doesn't.
+  const current = PRAYERS.filter(p => days.today[p] <= now).at(-1)
+  // After Isha the next prayer is tomorrow's Fajr, which gets its own row under today's.
+  const rows = ROWS.map(k => ({ k, at: days.today[k], tomorrow: false }))
+  if (next.at > days.today.isha) rows.push({ k: next.prayer, at: next.at, tomorrow: true })
   const pct = progress(days.today, next.at, now)
 
   return (
@@ -91,15 +96,14 @@ function Home() {
       </section>
 
       <ul className="times" aria-label={t(lang, 'today')}>
-        {ROWS.map(k => {
-          const at = days.today[k]
+        {rows.map(({ k, at, tomorrow }) => {
           const Icon = PRAYER_ICONS[k]
           const isNext = k === next.prayer && next.at === at
-          const cls = ['row', k === 'sunrise' && 'is-minor', isNext && 'is-next', !isNext && at < now && 'is-past'].filter(Boolean).join(' ')
+          const cls = ['row', k === 'sunrise' && 'is-minor', isNext && 'is-next', !isNext && at < now && k !== current && 'is-past'].filter(Boolean).join(' ')
           return (
-            <li key={k} className={cls}>
+            <li key={tomorrow ? 'tomorrow' : k} className={cls}>
               <Icon className="row-icon" />
-              <span className="row-name">{t(lang, k)}</span>
+              <span className="row-name">{t(lang, k)}{tomorrow && <span className="row-day"> {new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(1, 'day')}</span>}</span>
               {lang !== 'ar' && <span className="row-ar" lang="ar">{t('ar', k)}</span>}
               <span className="row-time">{formatHM(at, zone)}</span>
             </li>

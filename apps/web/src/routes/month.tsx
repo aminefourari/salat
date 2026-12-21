@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { tz, useLocation, useMonth, useNow, useSettings } from '../lib/client'
 import { t } from '../lib/i18n'
 import { dateIn, formatHM, resolveMethod } from '../lib/prayer'
@@ -26,6 +27,10 @@ function MonthPage() {
   const today = dateIn(now, zone)
   const month = Route.useSearch().m ?? today.slice(0, 7)
   const days = useMonth(loc, settings, month, now)
+  // Late in the month today's row is below the fold.
+  const todayRow = useRef<HTMLTableRowElement>(null)
+  const ready = !!days
+  useEffect(() => { todayRow.current?.scrollIntoView({ block: 'center' }) }, [ready, month])
   if (!days || !loc) return <p className="loading">{t(lang, 'locating')}</p>
 
   const title = new Date(`${month}-15T12:00:00Z`).toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -34,7 +39,7 @@ function MonthPage() {
     <>
       <div className="month-nav">
         <Link to="/month" search={{ m: shiftMonth(month, -1) }} className="btn no-print" aria-label={t(lang, 'prevMonth')}>{lang === 'ar' ? '›' : '‹'}</Link>
-        <h1>{t(lang, 'monthly')} · {title}</h1>
+        <h1>{title}</h1>
         <Link to="/month" search={{ m: shiftMonth(month, 1) }} className="btn no-print" aria-label={t(lang, 'nextMonth')}>{lang === 'ar' ? '‹' : '›'}</Link>
       </div>
       <table className="month-table">
@@ -46,7 +51,7 @@ function MonthPage() {
             const d = new Date(`${date}T12:00:00Z`)
             const cls = [date === today && 'is-today', d.getUTCDay() === 5 && 'is-friday'].filter(Boolean).join(' ')
             return (
-              <tr key={date} className={cls || undefined} aria-current={date === today ? 'date' : undefined}>
+              <tr key={date} ref={date === today ? todayRow : undefined} className={cls || undefined} aria-current={date === today ? 'date' : undefined}>
                 <td>{d.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</td>
                 {COLS.map(k => <td key={k}>{formatHM(day[k], zone)}</td>)}
               </tr>

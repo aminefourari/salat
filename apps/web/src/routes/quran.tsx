@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Arch } from '../components/Arch'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { PauseIcon, PlayIcon } from '../components/icons'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import quranUrl from '../../../../data/quran.json?url'
 import { useLazy, useReadPrefs, useSettings } from '../lib/client'
 import { fetchJson, memoLoad } from '../lib/load'
@@ -8,15 +9,18 @@ import { t } from '../lib/i18n'
 import type { Lang } from '../lib/prayer'
 import { arabicDigits, ayahIndex, hizbStarts, isBookmarked, parseRecitation, RECITERS, recitationApi, rubInfo, TAFSIRS, tafsirApi, tafsirText, toggleBookmark, searchAyahs, type Bookmark, type Recitation, type Surah } from '../lib/quran'
 
+const loadQuran = memoLoad(() => fetchJson<Surah[]>(quranUrl))
+
 export const Route = createFileRoute('/quran')({
   validateSearch: (q: Record<string, unknown>): { s?: number; a?: number } => {
     const s = Number(q.s), a = Number(q.a)
     return s >= 1 && s <= 114 ? (Number.isInteger(a) && a > 1 ? { s, a } : { s }) : {}
   },
+  // Start the text download with the page (from the HTML) or on touch/hover (client navigation), not after rendering.
+  head: () => ({ links: [{ rel: 'preload', as: 'fetch', href: quranUrl, crossOrigin: 'anonymous' }] }),
+  loader: () => { if (typeof window !== 'undefined') loadQuran().catch(() => {}) },
   component: QuranPage,
 })
-
-const loadQuran = memoLoad(() => fetchJson<Surah[]>(quranUrl))
 
 const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ'
 const num = (n: number, lang: Lang) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : lang)
@@ -189,6 +193,29 @@ function Tafsir({ surah, ayah, lang }: { surah: number; ayah: number; lang: Lang
   )
 }
 
+type AyahProps = {
+  surah: number; n: number; text: string; rub?: number; lang: Lang; current: boolean; saved: boolean
+  onPlay: (ayah: number) => void; onBookmark: (ayah: number) => void
+}
+/** Memoised: playback, search and bookmarks re-render the reader, and a surah has up to 286 of these. */
+const Ayah = memo(function Ayah({ surah, n, text, rub, lang, current, saved, onPlay, onBookmark }: AyahProps) {
+  const label = t(lang, saved ? 'removeBookmark' : 'bookmark')
+  return (
+    <div id={`a${n}`} className={`ayah${current ? ' is-current' : ''}`} aria-current={current || undefined}>
+      {rub && <p className="rub-mark" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>{rubLabel(rub, lang)}</p>}
+      <button type="button" onClick={() => onPlay(n)}>
+        {text} <span className="ayah-no">﴿{arabicDigits(n)}﴾</span>
+      </button>
+      <div className="ayah-tools" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+        <button type="button" className="bookmark" aria-pressed={saved} aria-label={label} title={label} onClick={() => onBookmark(n)}>
+          {saved ? '★' : '☆'}
+        </button>
+        <Tafsir surah={surah} ayah={n} lang={lang} />
+      </div>
+    </div>
+  )
+})
+
 type PlayState = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
 
 function Reader({ surahs, surah, startAyah, lang }: { surahs: Surah[]; surah: Surah; startAyah?: number; lang: Lang }) {
@@ -270,6 +297,15 @@ function Reader({ surahs, surah, startAyah, lang }: { surahs: Surah[]; surah: Su
     pending.current = null
   }
 
+  // Stable handlers for the memoised ayahs, always acting on the latest render's state.
+  const latest = useRef({ playFrom, bookmark: (_: number) => {} })
+  latest.current = {
+    playFrom,
+    bookmark: ayah => setPrefs({ ...prefs, bookmarks: toggleBookmark(prefs.bookmarks, surah.n, ayah, Date.now()) }),
+  }
+  const onPlay = useCallback((ayah: number) => latest.current.playFrom(ayah), [])
+  const onBookmark = useCallback((ayah: number) => latest.current.bookmark(ayah), [])
+
   const toggle = () => (state === 'playing' ? audio.current?.pause() : playFrom())
   const onTime = () => {
     if (!rec?.timings.length || !audio.current) return
@@ -297,7 +333,7 @@ function Reader({ surahs, surah, startAyah, lang }: { surahs: Surah[]; surah: Su
           </select>
           <button className="btn btn-solid play" onClick={toggle} disabled={state === 'loading'} aria-busy={state === 'loading'}
             aria-label={state === 'loading' ? t(lang, 'loading') : state === 'playing' ? t(lang, 'pause') : t(lang, 'play')}>
-            {state === 'loading' ? '…' : state === 'playing' ? '❚❚' : '▶'}
+            {state === 'loading' ? '…' : state === 'playing' ? <PauseIcon /> : <PlayIcon />}
           </button>
         </div>
 
@@ -320,26 +356,10 @@ function Reader({ surahs, surah, startAyah, lang }: { surahs: Surah[]; surah: Su
 
       <div className="mushaf" lang="ar" dir="rtl">
         {surah.n !== 1 && surah.n !== 9 && <p className="bismillah">{BISMILLAH}</p>}
-        {surah.ayahs.map((text, i) => {
-          const rub = rubAt.get(i + 1)
-          return (
-            <div key={i} id={`a${i + 1}`} className={`ayah${current === i + 1 ? ' is-current' : ''}`} aria-current={current === i + 1 || undefined}>
-              {rub && <p className="rub-mark" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>{rubLabel(rub, lang)}</p>}
-              <button type="button" onClick={() => playFrom(i + 1)}>
-                {text} <span className="ayah-no">﴿{arabicDigits(i + 1)}﴾</span>
-              </button>
-              <div className="ayah-tools" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-                <button type="button" className="bookmark" aria-pressed={isBookmarked(prefs.bookmarks, surah.n, i + 1)}
-                  aria-label={t(lang, isBookmarked(prefs.bookmarks, surah.n, i + 1) ? 'removeBookmark' : 'bookmark')}
-                  title={t(lang, isBookmarked(prefs.bookmarks, surah.n, i + 1) ? 'removeBookmark' : 'bookmark')}
-                  onClick={() => setPrefs({ ...prefs, bookmarks: toggleBookmark(prefs.bookmarks, surah.n, i + 1, Date.now()) })}>
-                  {isBookmarked(prefs.bookmarks, surah.n, i + 1) ? '★' : '☆'}
-                </button>
-                <Tafsir surah={surah.n} ayah={i + 1} lang={lang} />
-              </div>
-            </div>
-          )
-        })}
+        {surah.ayahs.map((text, i) => (
+          <Ayah key={i} surah={surah.n} n={i + 1} text={text} rub={rubAt.get(i + 1)} lang={lang} current={current === i + 1}
+            saved={isBookmarked(prefs.bookmarks, surah.n, i + 1)} onPlay={onPlay} onBookmark={onBookmark} />
+        ))}
       </div>
       <SurahNav surahs={surahs} n={surah.n} lang={lang} />
       <audio ref={audio} preload="none" onTimeUpdate={onTime} onPlay={() => setState('playing')}
