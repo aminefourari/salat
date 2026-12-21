@@ -252,7 +252,12 @@ function Reader({ surahs, surah, startAyah, lang }: { surahs: Surah[]; surah: Su
     load().catch(() => {})
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (start > 1) document.getElementById(`a${start}`)?.scrollIntoView({ block: 'start' })
+    if (start <= 1) return
+    // After the router's own scrolling: it resets a newly opened page to the top, and restores the position on Back.
+    const id = requestAnimationFrame(() => {
+      if (!document.querySelector('.scroller')?.scrollTop && !window.scrollY) document.getElementById(`a${start}`)?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(id)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (current == null) return

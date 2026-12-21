@@ -47,6 +47,12 @@ button, select { font: inherit; color: inherit; }
 @keyframes appear { from { opacity: 0; } }
 
 /* ---- shell ---- */
+/* Touch devices: the page scrolls inside .scroller, not the window. Mobile browsers shrink their toolbar as the window
+   scrolls, and everything pinned to the bottom (the tab bar) moves with it. */
+@media screen and (pointer: coarse) {
+  html, body { height: 100%; overflow: hidden; }
+  .scroller { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+}
 .topbar {
   max-width: 30rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between;
   padding: calc(.75rem + env(safe-area-inset-top)) 1rem 0;
@@ -89,7 +95,7 @@ button, select { font: inherit; color: inherit; }
   -webkit-tap-highlight-color: transparent; transition: color .2s, background-color .2s;
 }
 .tab-icon { width: 1.5rem; height: 1.5rem; transition: transform .2s; }
-.tabs a[data-status='active'] { color: var(--royal-deep); background: linear-gradient(180deg, #f1da8e, var(--gold)); font-weight: 600; }
+.tabs a[data-status='active'] { color: var(--royal-deep); background: linear-gradient(180deg, #f1da8e, var(--gold)); } /* not bold: wider text would shift the other tabs */
 .tabs a:active .tab-icon { transform: scale(.9); }
 
 /* ---- times ---- */
@@ -342,9 +348,9 @@ input[type='checkbox'] { accent-color: var(--gold); }
 .month-link { color: var(--gold); vertical-align: -.12em; margin-inline-start: .25rem; display: inline-flex; padding: .15rem; }
 .ramadan { color: var(--gold); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .adjust { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
-.adjust .field { padding: 0; border: 0; font-size: .8rem; color: var(--soft); text-align: center; }
+.adjust .field { padding: 0; border: 0; min-width: 0; font-size: .8rem; color: var(--soft); text-align: center; }
 .adjust select {
-  padding: .45rem .3rem; border-radius: .7rem; text-align: center; text-align-last: center; color: var(--ink); font: inherit;
+  padding: .45rem .3rem; border-radius: .7rem; text-align: center; text-align-last: center; color: var(--ink); font: inherit; font-size: 1rem; /* under 16px, iOS zooms the page on focus */
   background-image: none; /* no room for the chevron */
 }
 .continue { display: flex; text-align: center; margin: 0 0 .9rem; }
@@ -352,7 +358,8 @@ input[type='checkbox'] { accent-color: var(--gold); }
 .month-nav h1 { margin: 0; font-size: 1.3rem; text-align: center; flex: 1; }
 .month-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .85rem; }
 .month-table th, .month-table td { padding: .35rem .2rem; text-align: center; }
-.month-table th { position: sticky; top: env(safe-area-inset-top); background: var(--royal-deep); color: var(--soft); font-weight: 500; font-size: .75rem; }
+@media (max-width: 400px) { .month-table { font-size: .78rem; } .month-table th, .month-table td { padding-inline: .1rem; } }
+.month-table th { position: sticky; top: env(safe-area-inset-top); background: var(--royal-deep); color: var(--soft); font-weight: 500; font-size: .75rem; overflow-wrap: anywhere; hyphens: auto; } /* long names wrap: a table wider than the screen zooms the whole page out */
 .month-table td:first-child { text-align: start; white-space: nowrap; }
 .month-table tbody tr:nth-child(odd) { background: var(--panel); }
 .month-table tbody tr.is-today { outline: 1px solid var(--gold); outline-offset: -1px; font-weight: 600; background: color-mix(in srgb, var(--gold) 18%, var(--royal-deep)); }

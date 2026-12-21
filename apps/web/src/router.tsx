@@ -5,6 +5,7 @@ export function getRouter() {
   const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
+    scrollToTopSelectors: ['.scroller'], // scrolls instead of the window on touch devices (styles.css)
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
   })
