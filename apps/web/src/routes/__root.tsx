@@ -79,11 +79,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   const flag = loc?.country ? String.fromCodePoint(...[...loc.country].map(c => 0x1f1a5 + c.charCodeAt(0))) : ''
   return (
     <>
+      <div className="scroller" data-scroll-restoration-id="page">
       <header className="topbar">
         <span className="brand"><Mark className="brand-mark" />Salat</span>
         {place && <span className="chip"><span aria-hidden="true">{flag}</span>{place}</span>}
       </header>
       <main className="app">{children}</main>
+      </div>
       {stale && (
         <div className="update-banner" role="status">
           <span>{t(lang, 'newVersion')}</span>
