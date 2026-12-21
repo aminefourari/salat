@@ -1,18 +1,22 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import adhkarUrl from '../../../../data/adhkar.json?url'
+import { PauseIcon, PlayIcon } from '../components/icons'
 import { badge, chapterTitle, translation, translationLang, type Chapter } from '../lib/adhkar'
 import { useLazy, useReadPrefs, useSettings } from '../lib/client'
 import { fetchJson, memoLoad } from '../lib/load'
 import { t } from '../lib/i18n'
 import type { Lang } from '../lib/prayer'
 
+const loadAdhkar = memoLoad(() => fetchJson<Chapter[]>(adhkarUrl))
+
 export const Route = createFileRoute('/adhkar')({
   validateSearch: (q: Record<string, unknown>): { c?: number } => (Number(q.c) > 0 ? { c: Number(q.c) } : {}),
+  // Start the text download with the page (from the HTML) or on touch/hover (client navigation), not after rendering.
+  head: () => ({ links: [{ rel: 'preload', as: 'fetch', href: adhkarUrl, crossOrigin: 'anonymous' }] }),
+  loader: () => { if (typeof window !== 'undefined') loadAdhkar().catch(() => {}) },
   component: AdhkarPage,
 })
-
-const loadAdhkar = memoLoad(() => fetchJson<Chapter[]>(adhkarUrl))
 
 function AdhkarPage() {
   const { c } = Route.useSearch()
@@ -31,10 +35,13 @@ function ChapterList({ chapters, lang }: { chapters: Chapter[]; lang: Lang }) {
     const k = q.trim().toLowerCase()
     return k ? chapters.filter(x => chapterTitle(x, lang).toLowerCase().includes(k) || x.ar.includes(k)) : chapters
   }, [q, chapters, lang])
+  // Morning and evening, the chapter read every day, is 27th in the book: keep it one tap away.
+  const daily = chapters.find(x => x.id === 27)
   return (
     <>
       <h1>{t(lang, 'adhkar')}</h1>
       <input className="search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t(lang, 'search')} aria-label={t(lang, 'search')} />
+      {daily && !q.trim() && <Link to="/adhkar" search={{ c: daily.id }} className="btn btn-solid continue">{chapterTitle(daily, lang)}</Link>}
       <ul className="list">
         {shown.map(x => (
           <li key={x.id}>
@@ -81,7 +88,7 @@ function ChapterView({ chapter, lang }: { chapter: Chapter; lang: Lang }) {
               {d.ref && <span className="meta">{d.ref}</span>}
               {d.audio && (
                 <button className="btn play" onClick={() => play(d.id, d.audio!)} aria-label={playing === d.id ? t(lang, 'pause') : t(lang, 'play')}>
-                  {playing === d.id ? '❚❚' : '▶'}
+                  {playing === d.id ? <PauseIcon /> : <PlayIcon />}
                 </button>
               )}
             </div>

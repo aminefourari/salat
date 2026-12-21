@@ -118,7 +118,7 @@ function QiblaPage() {
                 {dirs[i * 2]}
               </text>
             ))}
-            {[30, 60, 120, 150, 210, 240, 300, 330].map(a => (
+            {[30, 60, 120, 150, 210, 240, 300, 330].filter(a => Math.abs(turnDelta(a, bearing)) > 12).map(a => ( // the Kaaba sits there
               <text key={a} className="deg-label" transform={`rotate(${a}) translate(0 -110) rotate(${-a + r})`}>{a}</text>
             ))}
             <g transform={`rotate(${bearing})`}>

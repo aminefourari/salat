@@ -40,18 +40,33 @@ self.addEventListener('fetch', e => {
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   if (url.pathname.startsWith('/assets/')) {
     // Hashed build output never changes: cache first.
-    e.respondWith(caches.match(request).then(hit => hit || fetch(request).then(res => save(request, res))))
+    e.respondWith(caches.match(request, { ignoreVary: true }).then(hit => hit || fetch(request).then(res => save(request, res))))
     return
   }
-  // Pages and everything else: network first so updates show up, cache when offline.
+  if (request.mode === 'navigate') { e.respondWith(page(request)); return }
+  // Everything else: network first so updates show up, cache when offline.
   e.respondWith(
     fetch(request)
       .then(res => save(request, res))
-      // A notification opens /adhkar?c=27 or /quran?s=18: offline, serve that page whatever its query.
-      .catch(() => caches.match(request, { ignoreSearch: request.mode === 'navigate' })
-        .then(r => r || (request.mode === 'navigate' ? caches.match('/') : Response.error()))),
+      .catch(() => caches.match(request).then(r => r || Response.error())),
   )
 })
+
+const PAGE_WAIT = 800 // ms
+/** Pages: network first so updates show up, but a weak connection gets the saved copy after PAGE_WAIT. That late
+ *  response is dropped, not saved: its assets may not be cached. Without a saved copy, waits for the network. */
+async function page(request) {
+  const c = await caches.open(CACHE)
+  // A notification opens /adhkar?c=27 or /quran?s=18: that page works whatever its query.
+  const saved = (await c.match(request)) || (await c.match(request, { ignoreSearch: true }))
+  const net = fetch(request)
+  try {
+    return save(request, await (saved ? Promise.race([net, new Promise((_, no) => setTimeout(no, PAGE_WAIT))]) : net))
+  } catch {
+    net.catch(() => {})
+    return saved || (await c.match('/')) || Response.error()
+  }
+}
 
 function save(request, res) {
   if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(request, copy)) }

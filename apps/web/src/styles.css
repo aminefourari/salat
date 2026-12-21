@@ -43,7 +43,8 @@ button, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .meta { color: var(--soft); font-size: .85rem; margin: 1rem 0 0; }
 .center { text-align: center; }
-.loading { color: var(--soft); text-align: center; padding: 5rem 0; }
+.loading { color: var(--soft); text-align: center; padding: 5rem 0; animation: appear .2s .4s both; } /* fast loads show no flash of it */
+@keyframes appear { from { opacity: 0; } }
 
 /* ---- shell ---- */
 .topbar {
@@ -64,10 +65,14 @@ button, select { font: inherit; color: inherit; }
   bottom: calc(.75rem + env(safe-area-inset-bottom));
   width: min(calc(100% - 2rem), 22rem); display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem;
   padding: .4rem; border-radius: 1.6rem;
-  background: color-mix(in srgb, var(--royal-deep) 94%, transparent);
-  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  background: var(--royal-deep);
   border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
   box-shadow: 0 10px 30px #0006, inset 0 1px 0 #ffffff14;
+}
+/* Pages fade out behind the tab bar instead of showing through around it. */
+.app::after {
+  content: ''; position: fixed; z-index: 9; pointer-events: none; inset: auto 0 0; height: calc(6.5rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bottom) 75%);
 }
 /* New version deployed: sits just above the tab bar. */
 .update-banner {
@@ -138,7 +143,10 @@ button, select { font: inherit; color: inherit; }
 .row.is-minor { background: transparent; padding-block: .3rem; color: var(--soft); }
 .row.is-minor .row-name { font-weight: 400; }
 .row.is-minor .row-icon { color: var(--soft); }
-.row.is-past { opacity: .55; }
+.row.is-past { color: var(--soft); }
+.row.is-past .row-name { font-weight: 400; }
+.row.is-past .row-icon { color: inherit; }
+.row-day { color: var(--gold); font-weight: 400; font-size: .85rem; }
 .row.is-next {
   border-color: color-mix(in srgb, var(--gold) 70%, transparent);
   background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, var(--royal-deep)), var(--panel));
@@ -148,7 +156,7 @@ button, select { font: inherit; color: inherit; }
 .row.is-next .row-time { color: var(--gold); font-weight: 600; }
 
 /* ---- shared controls ---- */
-h1 { font: 700 2rem/1.1 'Reem Kufi', sans-serif; margin: 1rem 0 1.25rem; }
+h1 { word-spacing: .12em; font: 700 2rem/1.1 'Reem Kufi', sans-serif; margin: 1rem 0 1.25rem; }
 h2 { font: 600 .95rem/1.3 'IBM Plex Sans Arabic', sans-serif; margin: 1.75rem .25rem .6rem; color: var(--gold); }
 .panel, .notice { padding: 1rem; border-radius: 1.1rem; background: var(--panel); border: 1px solid var(--line); margin: 0 0 1rem; }
 .panel p, .notice p { margin: 0 0 .75rem; }
@@ -165,9 +173,14 @@ h2 { font: 600 .95rem/1.3 'IBM Plex Sans Arabic', sans-serif; margin: 1.75rem .2
 .field:last-child { padding-bottom: .25rem; }
 .field label { font-size: .9rem; color: var(--soft); }
 select {
-  width: 100%; padding: .7rem .8rem; border-radius: .8rem; border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--royal-deep) 80%, transparent);
+  --chevron: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2012%2012%22%20fill%3D%22none%22%20stroke%3D%22%23e2c46e%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m2.5%204.5%203.5%203.5%203.5-3.5%22/%3E%3C/svg%3E");
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis;
+  width: 100%; padding: .7rem .8rem; padding-inline-end: 2.2rem; border-radius: .8rem; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--royal-deep) 80%, transparent) var(--chevron) right .9rem center / .75rem no-repeat;
 }
+[dir='rtl'] select { background-position: left .9rem center; }
+option { background: var(--royal-deep); color: var(--ink); }
+input[type='checkbox'] { accent-color: var(--gold); }
 .switch-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 0; cursor: pointer; }
 .switch-row + .switch-row { border-top: 1px solid var(--line); }
 .prayer-picks { display: flex; flex-wrap: wrap; gap: .4rem 1rem; border: 0; border-top: 1px solid var(--line); margin: 0; padding: .6rem 0; }
@@ -228,6 +241,7 @@ select {
 .list-row.is-last { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 .list-main { display: grid; flex: 1; min-width: 0; }
 .list-title { font-weight: 600; }
+.list-title::first-letter { text-transform: uppercase; } /* a few adhkar titles start in lowercase */
 .list-sub { color: var(--soft); font-size: .8rem; margin: 0; }
 .list-ar { font: 400 1.25rem/1.2 'Amiri Quran', serif; color: var(--gold); padding-bottom: .3em; } /* Amiri Quran sits low: lift it to the row's center */
 .sparkle { color: var(--gold); font-size: .8rem; }
@@ -266,11 +280,11 @@ select {
 .surah-en { font: 700 1.3rem/1.2 'Reem Kufi', sans-serif; }
 .reader-bar {
   position: sticky; top: calc(.5rem + env(safe-area-inset-top)); z-index: 5; margin: 0 0 1rem; padding: .4rem; border-radius: 1.6rem;
-  background: color-mix(in srgb, var(--royal-deep) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: var(--royal-deep);
+  border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);
 }
 .player { display: flex; gap: .5rem; align-items: center; }
-.reader-bar select, .reader-bar .search, .reader-bar .goto input { border-color: transparent; background: #ffffff0f; }
+.reader-bar select, .reader-bar .search, .reader-bar .goto input { border-color: transparent; background-color: #ffffff0f; }
 /* Second row: filled pills matching the reciter field, so the two rows read as one control. */
 .reader-bar .surah-nav { margin: .4rem 0 0; gap: .4rem; }
 .reader-bar .surah-nav a { height: 2.4rem; line-height: 2.4rem; padding-inline: .9rem; border-radius: 999px; background: #ffffff0f; text-align: center; }
@@ -280,14 +294,14 @@ select {
 .reader-bar .reader-tools { margin: .6rem 0 .1rem; }
 .reader-bar .search { margin-bottom: .5rem; }
 .reader-bar .list-row { border-color: var(--line); } /* same background as the bar */
-.player select { flex: 1; border-radius: 999px; padding: .55rem .9rem; }
-.btn.play { width: 2.6rem; height: 2.6rem; padding: 0; flex: none; }
+.player select { flex: 1; min-width: 0; border-radius: 999px; padding-block: .55rem; }
+.btn.play, .month-nav .btn { width: 2.6rem; height: 2.6rem; padding: 0; flex: none; }
 .mushaf { display: grid; gap: .25rem; }
 .bismillah { text-align: center; font: 400 1.7rem/2 'Amiri Quran', serif; color: var(--gold); margin: 0 0 .5rem; }
 .ayah { margin: 0; scroll-margin-top: calc(7.5rem + env(safe-area-inset-top)); } /* clear the sticky reader bar */
 .ayah > button {
   display: block; width: 100%; text-align: start; background: none; border: 1px solid transparent; cursor: pointer;
-  padding: .6rem .8rem; border-radius: 1rem; font: 400 1.65rem/2.3 'Amiri Quran', serif; color: var(--ink);
+  padding: 0 .8rem; border-radius: 1rem; font: 400 1.65rem/2.2 'Amiri Quran', serif; color: var(--ink);
 }
 @media (hover: hover) { .ayah > button:hover { background: color-mix(in srgb, var(--royal-deep) 40%, transparent); } }
 .ayah.is-current > button {
@@ -299,13 +313,13 @@ select {
   display: flex; align-items: center; gap: .6rem; margin: .6rem 0 .2rem; color: var(--gold); font-size: .8rem; font-weight: 600;
 }
 .rub-mark::before, .rub-mark::after { content: ''; flex: 1; border-top: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); }
-.ayah-tools { display: flex; align-items: flex-start; gap: .2rem; margin: 0 .8rem .4rem; }
+.ayah-tools { display: flex; align-items: flex-start; gap: .2rem; margin: 0 .3rem .35rem; }
 .ayah-tools .tafsir { flex: 1; margin: 0; }
-.bookmark { background: none; border: 0; padding: 0 .2rem; cursor: pointer; color: var(--soft); font-size: .95rem; line-height: 1.4; }
+.bookmark { flex: none; width: 2.2rem; height: 2.2rem; background: none; border: 0; padding: 0; cursor: pointer; color: var(--soft); font-size: 1.1rem; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--gold); }
 .tafsir { margin: 0 .8rem .4rem; font-size: .95rem; }
-.tafsir summary { cursor: pointer; color: var(--soft); font-size: .78rem; width: max-content; }
-.tafsir[open] { padding: .6rem .9rem; border-radius: 1rem; background: var(--panel); border: 1px solid var(--line); }
+.tafsir summary { cursor: pointer; color: var(--soft); font-size: .8rem; line-height: 2.2rem; padding-inline-end: .8rem; width: max-content; }
+.tafsir[open] { padding: 0 .9rem .6rem; border-radius: 1rem; background: var(--panel); border: 1px solid var(--line); }
 .tafsir section[lang='ar'] { font: 400 1.1rem/1.9 'Amiri', serif; }
 .tafsir h3 { color: var(--gold); font-size: .85rem; margin: .4rem 0; }
 .tafsir p { margin: 0 0 .5rem; }
@@ -330,18 +344,18 @@ select {
 .adjust { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
 .adjust .field { padding: 0; border: 0; font-size: .8rem; color: var(--soft); text-align: center; }
 .adjust select {
-  width: 100%; padding: .45rem .3rem; border-radius: .7rem; border: 1px solid var(--line); text-align: center;
-  background: color-mix(in srgb, var(--royal-deep) 80%, transparent); color: var(--ink); font: inherit;
+  padding: .45rem .3rem; border-radius: .7rem; text-align: center; text-align-last: center; color: var(--ink); font: inherit;
+  background-image: none; /* no room for the chevron */
 }
-.continue { display: flex; margin: 0 0 .9rem; }
-.month-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .75rem; }
+.continue { display: flex; text-align: center; margin: 0 0 .9rem; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .75rem 0; }
 .month-nav h1 { margin: 0; font-size: 1.3rem; text-align: center; flex: 1; }
 .month-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .85rem; }
 .month-table th, .month-table td { padding: .35rem .2rem; text-align: center; }
-.month-table th { color: var(--soft); font-weight: 500; font-size: .75rem; }
+.month-table th { position: sticky; top: env(safe-area-inset-top); background: var(--royal-deep); color: var(--soft); font-weight: 500; font-size: .75rem; }
 .month-table td:first-child { text-align: start; white-space: nowrap; }
 .month-table tbody tr:nth-child(odd) { background: var(--panel); }
-.month-table tr.is-today { outline: 1px solid var(--gold); outline-offset: -1px; }
+.month-table tbody tr.is-today { outline: 1px solid var(--gold); outline-offset: -1px; font-weight: 600; background: color-mix(in srgb, var(--gold) 18%, var(--royal-deep)); }
 .month-table tr.is-friday td:first-child { color: var(--gold); }
 /* ---- tablets and iPad (min-height keeps phones in landscape on the phone layout) ---- */
 /* Everything is in rem, so a slightly larger root scales the whole UI; the column widens with it. */
@@ -368,16 +382,19 @@ select {
   .today .hero { margin-bottom: 0; width: 100%; }
   .times { gap: .45rem; }
   .row { padding-block: .75rem; }
+  .dial { width: min(46vh, 28rem); } /* leaves the compass button above the tab bar */
   .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mushaf, .reader-bar, .surah-nav { max-width: 48rem; margin-inline: auto; }
   .reader-tools .list { grid-template-columns: 1fr; }
 }
 
 @media print {
-  .topbar, .tabs, .no-print { display: none !important; }
+  .topbar, .tabs, .no-print, body::before, body::after, .app::after { display: none !important; }
   html, body { background: #fff !important; color: #000 !important; }
   .app { max-width: none; padding: 0; }
   .month-table { font-size: 10pt; }
+  .month-table th { position: static; background: none; }
+  .month-table tbody tr.is-today { background: none; font-weight: inherit; }
   .month-table th, .month-table td { color: #000 !important; border-bottom: 1px solid #ccc; padding: 2pt; }
   .month-table tbody tr:nth-child(odd) { background: none; }
   .month-table tr.is-today { outline: none; }
